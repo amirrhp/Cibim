@@ -1,0 +1,38 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { api } from '../api/client';
+import type { User } from '../api/types';
+import { BodyText, Button, Chip, ErrorText, Field, LanguagePicker, Screen } from '../components/ui';
+import { localizeError, useI18n } from '../i18n';
+import { spacing } from '../theme/tokens';
+
+export default function AuthScreen({ onAuthed }: { onAuthed: (u: User) => void }) {
+  const { t } = useI18n();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false); const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setLoading(true); setError(null);
+    try {
+      const user = mode === 'login' ? await api.login(email.trim(), password) : await api.register(email.trim(), password, name.trim());
+      onAuthed(user);
+    } catch (e) { setError(localizeError(t, e)); }
+    finally { setLoading(false); }
+  };
+  return (
+    <Screen title={t('appName')}>
+      <BodyText muted>{t('tagline')}</BodyText>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Chip title={t('login')} selected={mode === 'login'} onPress={() => setMode('login')} />
+        <Chip title={t('register')} selected={mode === 'register'} onPress={() => setMode('register')} />
+      </View>
+      {mode === 'register' && <Field placeholder={t('name')} value={name} onChangeText={setName} />}
+      <Field placeholder={t('email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" style={{ writingDirection: 'ltr', textAlign: 'left' }} />
+      <Field placeholder={t('password')} value={password} onChangeText={setPassword} secureTextEntry />
+      <ErrorText message={error} />
+      <Button title={mode === 'login' ? t('login') : t('createAccount')} onPress={submit} loading={loading} />
+      <LanguagePicker />
+    </Screen>
+  );
+}
