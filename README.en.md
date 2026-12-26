@@ -10,7 +10,18 @@
 </p>
 
 <p align="center">
-  <a href="README.md">فارسی</a> · <a href="README.en.md">English</a>
+  <a href="README.md">فارسی</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <a href="https://expo.dev"><img src="docs/assets/stack/expo.svg" alt="Expo" height="28"></a>
+  <a href="https://reactnative.dev"><img src="docs/assets/stack/react-native.svg" alt="React Native" height="28"></a>
+  <a href="https://www.typescriptlang.org"><img src="docs/assets/stack/typescript.svg" alt="TypeScript" height="28"></a>
+  <a href="https://fastapi.tiangolo.com"><img src="docs/assets/stack/fastapi.svg" alt="FastAPI" height="28"></a>
+  <a href="https://www.python.org"><img src="docs/assets/stack/python.svg" alt="Python" height="28"></a>
+  <a href="https://www.postgresql.org"><img src="docs/assets/stack/postgresql.svg" alt="PostgreSQL" height="28"></a>
+  <a href="https://www.sqlite.org"><img src="docs/assets/stack/sqlite.svg" alt="SQLite" height="28"></a>
+  <a href="https://docs.swmansion.com/react-native-reanimated"><img src="docs/assets/stack/reanimated.svg" alt="Reanimated" height="28"></a>
 </p>
 
 Everyone gets a personal view; the family view appears only if you belong to a
