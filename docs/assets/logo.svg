@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <!-- Cibim icon source (text). PNGs are generated, not committed:
-       python3 scripts/generate-icons.py  (see README) -->
+       node scripts/generate-icons.mjs  (see README) -->
   <rect width="1024" height="1024" rx="224" fill="#0E7C66"/>
   <!-- pocket: rounded U shape -->
   <path d="M272 320 h480 v220 a240 240 0 0 1 -480 0 z" fill="none" stroke="#FFFFFF" stroke-width="72" stroke-linejoin="round"/>

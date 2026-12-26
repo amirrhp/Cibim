@@ -90,7 +90,7 @@ docker compose up --build
 ```bash
 cd apps/mobile
 npm install
-pip install pillow && python3 scripts/generate-icons.py   # icons (not committed)
+node scripts/generate-icons.mjs   # icons (not committed)
 cp .env.example .env          # set the API address
 npm start                     # then: a Android, i iOS, w web
 ```

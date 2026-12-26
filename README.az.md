@@ -96,7 +96,7 @@ docker compose up --build
 ```bash
 cd apps/mobile
 npm install
-pip install pillow && python3 scripts/generate-icons.py   # ikonlar (commit olunmur)
+node scripts/generate-icons.mjs   # ikonlar (commit olunmur)
 cp .env.example .env          # API ünvanını yazın
 npm start                     # sonra: a Android, i iOS, w veb
 ```

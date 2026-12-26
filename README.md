@@ -90,7 +90,7 @@ docker compose up --build
 ```bash
 cd apps/mobile
 npm install
-pip install pillow && python3 scripts/generate-icons.py   # آیکون‌ها (در گیت نیستند)
+node scripts/generate-icons.mjs   # آیکون‌ها (در گیت نیستند)
 cp .env.example .env          # آدرس API را تنظیم کنید
 npm start                     # سپس: a اندروید، i آیفون، w وب
 ```

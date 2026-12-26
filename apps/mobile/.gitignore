@@ -40,5 +40,5 @@ yarn-error.*
 /ios
 /android
 
-# generated icons (python3 scripts/generate-icons.py) — repo stays text-only
+# generated icons (node scripts/generate-icons.mjs) — repo stays text-only
 assets/*.png
