@@ -98,4 +98,12 @@ export const en: Messages = {
   lockHint: 'The PIN lock is a privacy screen only; it does not encrypt your data.',
   pinSetDone: 'PIN set.',
   pinRemovedDone: 'PIN removed.',
+  continueWithoutAccount: 'Continue without an account',
+  localModeHint: 'You can use the app without an account; your data stays on this device and you can sign in later from Settings to sync.',
+  localModeTitle: 'Local mode (no account)',
+  localModeText: 'Data is stored only on this device. Sign in whenever you want sync and family features; local data is kept.',
+  loginRegisterLater: 'Log in / create account',
+  localUserName: 'Me',
+  exitLocalMode: 'Exit local mode',
+  saveName: 'Save name',
 };

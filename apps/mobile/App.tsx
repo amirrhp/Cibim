@@ -20,6 +20,7 @@ import { FamilyScreen, HomeScreen, QuickAddModal, SettingsScreen, TransactionsSc
 import type { Repository } from './src/store/repository';
 import { createRepository } from './src/store/sqliteRepository';
 import { normalizeTransaction, syncNow } from './src/store/sync';
+import { clearLocalProfile, ensureLocalProfile, loadLocalProfile, localProfileToUser, saveLocalProfile } from './src/lib/localProfile';
 import { I18nProvider, useI18n } from './src/i18n';
 import { CurrencyProvider } from './src/lib/CurrencyContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -54,6 +55,8 @@ function Root() {
   const [tab, setTab] = useState<Tab>('home');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false); // login/register opened from local-mode Settings
+  const isLocal = !!user?.local;
   const backgroundAt = useRef<number | null>(null);
 
   const refreshLocal = useCallback(async () => {
@@ -74,11 +77,13 @@ function Root() {
 
   const sync = useCallback(async () => {
     const repo = repoRef.current; if (!repo) return;
+    if (!(await loadTokens())) return; // local mode: no account, no API calls
     await syncNow(repo);
     await refreshLocal();
   }, [refreshLocal]);
 
   const bootstrap = useCallback(async (authedUser: User) => {
+    setAuthOpen(false);
     setUser(authedUser);
     await refreshLocal();
     // Best-effort server refresh; the app stays fully usable offline if this fails.
@@ -94,6 +99,14 @@ function Root() {
     await refreshLocal();
   }, [refreshFamily, refreshLocal, sync]);
 
+  /** Enter fully-offline local mode: persisted profile, zero API calls. */
+  const enterLocalMode = useCallback(async (name: string) => {
+    const profile = await ensureLocalProfile(name);
+    setFamily(null); setMembers([]); setTab('home'); setAuthOpen(false);
+    setUser(localProfileToUser(profile, t('localUserName')));
+    await refreshLocal();
+  }, [refreshLocal, t]);
+
   useEffect(() => {
     (async () => {
       repoRef.current = await createRepository();
@@ -108,8 +121,13 @@ function Root() {
         await AsyncStorage.setItem('cibim.amountUnitV2', 'rial');
       }
       await refreshLocal();
+      let authed = false;
       if (await loadTokens()) {
-        try { await bootstrap(await api.me()); } catch { await clearTokens(); }
+        try { await bootstrap(await api.me()); authed = true; } catch { await clearTokens(); }
+      }
+      if (!authed) {
+        const profile = await loadLocalProfile();
+        if (profile) setUser(localProfileToUser(profile, t('localUserName')));
       }
       if (await hasPin()) setLocked(true);
       setReady(true);
@@ -155,8 +173,11 @@ function Root() {
   if (locked) {
     return (<><StatusBar style={resolved === 'dark' ? 'light' : 'dark'} /><LockScreen onUnlock={() => setLocked(false)} /></>);
   }
-  if (!user) {
-    return (<><StatusBar style={resolved === 'dark' ? 'light' : 'dark'} /><AuthScreen onAuthed={(u) => { bootstrap(u).catch(() => {}); }} /></>);
+  if (!user || authOpen) {
+    return (<><StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
+      <AuthScreen onAuthed={(u) => { bootstrap(u).catch(() => {}); }}
+        onContinueLocal={user ? undefined : (name) => { enterLocalMode(name).catch(() => {}); }}
+        onCancel={user ? () => setAuthOpen(false) : undefined} /></>);
   }
 
   // Family tab exists ONLY if the user belongs to a family.
@@ -171,14 +192,25 @@ function Root() {
       <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
       <FadeSlideIn key={tab}>
         {tab === 'home' && <HomeScreen user={user} transactions={transactions} />}
-        {tab === 'transactions' && <TransactionsScreen transactions={transactions} categories={categories} onDelete={deleteTransaction} />}
+        {tab === 'transactions' && <TransactionsScreen transactions={transactions} categories={categories} onDelete={deleteTransaction} showPendingSync={!isLocal} />}
         {tab === 'family' && family && <FamilyScreen family={family} members={members} transactions={transactions} categories={categories} />}
         {tab === 'settings' && (
           <SettingsScreen user={user} family={family}
             onCreateFamily={async (name) => { await api.createFamily(name); await refreshFamily(); }}
             onJoinFamily={async (code) => { await api.joinFamily(code); await refreshFamily(); }}
             onSync={sync}
-            onLogout={async () => { await clearTokens(); setUser(null); setFamily(null); setTab('home'); }} />
+            onLogin={() => setAuthOpen(true)}
+            onSaveLocalName={async (name) => {
+              const profile = await loadLocalProfile(); if (!profile) return;
+              const updated = { ...profile, name }; await saveLocalProfile(updated);
+              setUser(localProfileToUser(updated, t('localUserName')));
+            }}
+            onExitLocalMode={async () => { await clearLocalProfile(); setUser(null); setFamily(null); setTab('home'); }}
+            onLogout={async () => {
+              await clearTokens(); setFamily(null); setTab('home');
+              const profile = await loadLocalProfile();
+              setUser(profile ? localProfileToUser(profile, t('localUserName')) : null);
+            }} />
         )}
       </FadeSlideIn>
       <View style={styles.fabWrap}>

@@ -97,6 +97,14 @@ export const fa = {
   lockHint: 'قفل رمز فقط صفحه حریم خصوصی است و داده‌ها را رمزگذاری نمی‌کند.',
   pinSetDone: 'رمز تنظیم شد.',
   pinRemovedDone: 'رمز حذف شد.',
+  continueWithoutAccount: 'ادامه بدون حساب',
+  localModeHint: 'بدون حساب هم می‌توانید از برنامه استفاده کنید؛ داده‌ها روی همین گوشی ذخیره می‌شوند و بعداً از تنظیمات می‌توانید وارد حساب شوید و همگام‌سازی کنید.',
+  localModeTitle: 'حالت محلی (بدون حساب)',
+  localModeText: 'داده‌ها فقط روی این دستگاه ذخیره می‌شوند. برای همگام‌سازی و خانواده، هر وقت خواستید وارد حساب شوید؛ داده‌های محلی حفظ می‌شوند.',
+  loginRegisterLater: 'ورود / ساخت حساب',
+  localUserName: 'من',
+  exitLocalMode: 'خروج از حالت محلی',
+  saveName: 'ذخیره نام',
 } as const;
 
 export type MessageKey = keyof typeof fa;

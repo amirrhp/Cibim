@@ -6,7 +6,13 @@ import { BodyText, Button, Chip, ErrorText, Field, LanguagePicker, Screen } from
 import { localizeError, useI18n } from '../i18n';
 import { spacing } from '../theme/tokens';
 
-export default function AuthScreen({ onAuthed }: { onAuthed: (u: User) => void }) {
+export default function AuthScreen({ onAuthed, onContinueLocal, onCancel }: {
+  onAuthed: (u: User) => void;
+  /** Enter the fully-offline local mode (no account, no server calls). */
+  onContinueLocal?: (name: string) => void;
+  /** Shown when opened from Settings while already in local mode. */
+  onCancel?: () => void;
+}) {
   const { t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
@@ -32,6 +38,13 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: User) => void }
       <Field placeholder={t('password')} value={password} onChangeText={setPassword} secureTextEntry />
       <ErrorText message={error} />
       <Button title={mode === 'login' ? t('login') : t('createAccount')} onPress={submit} loading={loading} />
+      {!!onContinueLocal && (
+        <>
+          <Button title={t('continueWithoutAccount')} ghost onPress={() => onContinueLocal(name.trim())} />
+          <BodyText muted>{t('localModeHint')}</BodyText>
+        </>
+      )}
+      {!!onCancel && <Button title={t('cancel')} ghost onPress={onCancel} />}
       <LanguagePicker />
     </Screen>
   );

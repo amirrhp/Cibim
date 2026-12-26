@@ -27,7 +27,10 @@ export async function syncNow(repo: Repository): Promise<void> {
   const dirty = await repo.listDirtyTransactions();
   if (dirty.length) {
     await api.syncPush(dirty.map((tx) => ({
-      id: tx.id, kind: tx.kind, amount: tx.amount, category_id: tx.category_id,
+      id: tx.id, kind: tx.kind, amount: tx.amount,
+      // Local starter categories don't exist server-side; push uncategorized
+      // rather than failing the FK when local-mode data first syncs.
+      category_id: tx.category_id?.startsWith('local-') ? null : tx.category_id,
       note: tx.note || null, occurred_at: tx.occurred_at, family: tx.scope === 'family',
       updated_at: tx.updated_at, deleted_at: tx.deleted ? tx.updated_at : null,
     })) as unknown as Transaction[]);

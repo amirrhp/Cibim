@@ -99,4 +99,12 @@ export const tr: Messages = {
   lockHint: 'PIN kilidi yalnızca gizlilik ekranıdır; verileri şifrelemez.',
   pinSetDone: 'PIN belirlendi.',
   pinRemovedDone: 'PIN kaldırıldı.',
+  continueWithoutAccount: 'Hesapsız devam et',
+  localModeHint: 'Hesap olmadan da kullanabilirsiniz; veriler bu cihazda kalır, sonra Ayarlardan giriş yapıp eşitleyebilirsiniz.',
+  localModeTitle: 'Yerel mod (hesapsız)',
+  localModeText: 'Veriler yalnızca bu cihazda saklanır. Eşitleme ve aile için istediğinizde giriş yapın; yerel veriler korunur.',
+  loginRegisterLater: 'Giriş yap / hesap oluştur',
+  localUserName: 'Ben',
+  exitLocalMode: 'Yerel moddan çık',
+  saveName: 'Adı kaydet',
 };

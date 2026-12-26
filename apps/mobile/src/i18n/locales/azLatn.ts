@@ -99,4 +99,12 @@ export const azLatn: Messages = {
   lockHint: 'PIN kilidi yalnız məxfilik ekranıdır; məlumatları şifrələmir.',
   pinSetDone: 'PIN təyin olundu.',
   pinRemovedDone: 'PIN silindi.',
+  continueWithoutAccount: 'Hesabsız davam et',
+  localModeHint: 'Hesab olmadan da istifadə edə bilərsiniz; məlumatlar bu cihazda qalır, sonra Parametrlərdən daxil olub sinxronlaşdıra bilərsiniz.',
+  localModeTitle: 'Yerli rejim (hesabsız)',
+  localModeText: 'Məlumatlar yalnız bu cihazda saxlanılır. Sinxronizasiya və ailə üçün istədiyiniz vaxt daxil olun; yerli məlumatlar qorunur.',
+  loginRegisterLater: 'Daxil ol / hesab yarat',
+  localUserName: 'Mən',
+  exitLocalMode: 'Yerli rejimdən çıx',
+  saveName: 'Adı yadda saxla',
 };

@@ -37,19 +37,22 @@ function TotalsCard({ txs }: { txs: Transaction[] }) {
 }
 
 export function HomeScreen({ user, transactions }: { user: User; transactions: Transaction[] }) {
+  const showPendingSync = !user.local;
   const { t } = useI18n();
   const personal = transactions.filter((tx) => tx.scope === 'personal');
   return (
     <Screen title={t('greeting', { name: user.name })}>
       <TotalsCard txs={personal} />
       <Label>{t('recentPersonal')}</Label>
-      <TransactionList transactions={personal.slice(0, 5)} categories={[]} />
+      <TransactionList transactions={personal.slice(0, 5)} categories={[]} showPendingSync={showPendingSync} />
     </Screen>
   );
 }
 
-export function TransactionList({ transactions, categories, onDelete }: {
+export function TransactionList({ transactions, categories, onDelete, showPendingSync = true }: {
   transactions: Transaction[]; categories: Category[]; onDelete?: (tx: Transaction) => void;
+  /** False in local (no-account) mode, where nothing is queued for a server. */
+  showPendingSync?: boolean;
 }) {
   const { colors } = useTheme(); const { t, locale } = useI18n(); const { currency, def } = useCurrency();
   const catLabel = (id: string | null) => {
@@ -64,7 +67,7 @@ export function TransactionList({ transactions, categories, onDelete }: {
         <Pressable onLongPress={() => onDelete?.(item)} style={[styles.txRow, { borderBottomColor: colors.border }]}>
           <View style={{ flex: 1 }}>
             <BodyText>{item.note || catLabel(item.category_id) || (item.kind === 'income' ? t('income') : t('expense'))}</BodyText>
-            <Label>{[catLabel(item.category_id), formatDate(item.occurred_at, locale), item.dirty ? t('pendingSync') : ''].filter(Boolean).join(' · ')}</Label>
+            <Label>{[catLabel(item.category_id), formatDate(item.occurred_at, locale), showPendingSync && item.dirty ? t('pendingSync') : ''].filter(Boolean).join(' · ')}</Label>
           </View>
           <Money amountMinor={item.amount} sign={item.kind === 'income' ? '+' : '−'} />
         </Pressable>
@@ -73,14 +76,14 @@ export function TransactionList({ transactions, categories, onDelete }: {
   );
 }
 
-export function TransactionsScreen({ transactions, categories, onDelete }: {
-  transactions: Transaction[]; categories: Category[]; onDelete: (tx: Transaction) => void;
+export function TransactionsScreen({ transactions, categories, onDelete, showPendingSync = true }: {
+  transactions: Transaction[]; categories: Category[]; onDelete: (tx: Transaction) => void; showPendingSync?: boolean;
 }) {
   const { t } = useI18n();
   return (
     <Screen title={t('transactions')}>
       <Label>{t('deleteHint')}</Label>
-      <TransactionList transactions={transactions} categories={categories} onDelete={onDelete} />
+      <TransactionList transactions={transactions} categories={categories} onDelete={onDelete} showPendingSync={showPendingSync} />
     </Screen>
   );
 }
@@ -103,11 +106,17 @@ export function FamilyScreen({ family, members, transactions, categories }: {
   );
 }
 
-export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onSync, onLogout }: {
+export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onSync, onLogout, onLogin, onSaveLocalName, onExitLocalMode }: {
   user: User; family: Family | null;
   onCreateFamily: (name: string) => Promise<void>; onJoinFamily: (code: string) => Promise<void>;
   onSync: () => Promise<void>; onLogout: () => void;
+  /** Local mode only: open login/register (sync/family become available after). */
+  onLogin?: () => void;
+  onSaveLocalName?: (name: string) => Promise<void>;
+  onExitLocalMode?: () => void;
 }) {
+  const isLocal = !!user.local;
+  const [localName, setLocalName] = useState(user.name);
   const { preference, setPreference } = useTheme();
   const { t } = useI18n();
   const [familyName, setFamilyName] = useState(''); const [inviteCode, setInviteCode] = useState('');
@@ -119,7 +128,17 @@ export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onS
   return (
     <Screen title={t('settings')}>
       <ScrollView contentContainerStyle={{ gap: spacing.md }}>
-        <Card><Label>{t('account')}</Label><BodyText>{user.name}</BodyText><BodyText muted>{user.email}</BodyText></Card>
+        {isLocal ? (
+          <Card>
+            <Label>{t('localModeTitle')}</Label>
+            <BodyText muted>{t('localModeText')}</BodyText>
+            <Field placeholder={t('name')} value={localName} onChangeText={setLocalName} />
+            {!!onSaveLocalName && <Button title={t('saveName')} ghost onPress={() => run(() => onSaveLocalName(localName.trim()))} />}
+            {!!onLogin && <Button title={t('loginRegisterLater')} onPress={onLogin} />}
+          </Card>
+        ) : (
+          <Card><Label>{t('account')}</Label><BodyText>{user.name}</BodyText><BodyText muted>{user.email}</BodyText></Card>
+        )}
         <LanguagePicker />
         <CurrencyPicker />
         <AppLockSettings />
@@ -127,7 +146,7 @@ export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onS
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           {themes.map((th) => <Chip key={th.key} title={th.label} selected={preference === th.key} onPress={() => setPreference(th.key)} />)}
         </View>
-        {family ? (
+        {!isLocal && (family ? (
           <Card><Label>{t('family')}</Label><BodyText>{family.name}</BodyText>{!!family.invite_code && <BodyText muted>{t('inviteCodeShort')}: {family.invite_code}</BodyText>}</Card>
         ) : (
           <Card>
@@ -138,10 +157,12 @@ export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onS
             <Field placeholder={t('inviteCodeShort')} value={inviteCode} onChangeText={setInviteCode} autoCapitalize="none" />
             <Button title={t('joinFamily')} ghost loading={busy} onPress={() => run(() => onJoinFamily(inviteCode.trim()))} />
           </Card>
-        )}
+        ))}
         <ErrorText message={error} />
-        <Button title={t('sync')} ghost loading={busy} onPress={() => run(onSync)} />
-        <Button title={t('logout')} ghost onPress={onLogout} />
+        {!isLocal && <Button title={t('sync')} ghost loading={busy} onPress={() => run(onSync)} />}
+        {isLocal
+          ? (!!onExitLocalMode && <Button title={t('exitLocalMode')} ghost onPress={onExitLocalMode} />)
+          : <Button title={t('logout')} ghost onPress={onLogout} />}
       </ScrollView>
     </Screen>
   );

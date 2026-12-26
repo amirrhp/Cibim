@@ -99,4 +99,12 @@ export const de: Messages = {
   lockHint: 'Die PIN-Sperre ist nur ein Privatsphäre-Bildschirm; sie verschlüsselt keine Daten.',
   pinSetDone: 'PIN festgelegt.',
   pinRemovedDone: 'PIN entfernt.',
+  continueWithoutAccount: 'Ohne Konto fortfahren',
+  localModeHint: 'Sie können die App ohne Konto nutzen; Daten bleiben auf diesem Gerät und Sie können sich später in den Einstellungen anmelden, um zu synchronisieren.',
+  localModeTitle: 'Lokaler Modus (ohne Konto)',
+  localModeText: 'Daten werden nur auf diesem Gerät gespeichert. Melden Sie sich für Synchronisierung und Familie jederzeit an; lokale Daten bleiben erhalten.',
+  loginRegisterLater: 'Anmelden / Konto erstellen',
+  localUserName: 'Ich',
+  exitLocalMode: 'Lokalen Modus beenden',
+  saveName: 'Name speichern',
 };

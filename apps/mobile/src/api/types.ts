@@ -1,7 +1,7 @@
 export type TransactionKind = 'income' | 'expense';
 export type Scope = 'personal' | 'family';
 
-export interface User { id: string; email: string; name: string; family_id?: string | null; }
+export interface User { id: string; email: string; name: string; family_id?: string | null; /** True for the no-account local profile (offline-only, no server session). */ local?: boolean; }
 export interface Family { id: string; name: string; invite_code?: string; created_at?: string; }
 export interface FamilyMember { id: string; name: string; email?: string; }
 export interface Category { id: string; name: string; kind?: TransactionKind | null; updated_at?: string; }
