@@ -19,6 +19,7 @@
       }
     },
     "name": "Cibim",
+    "owner": "amirrhp",
     "orientation": "portrait",
     "plugins": [
       "expo-sqlite",
