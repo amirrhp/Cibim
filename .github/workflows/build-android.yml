@@ -40,5 +40,7 @@ jobs:
           python3 -m pip install --quiet pillow
           python3 scripts/generate-icons.py
 
+      - name: Link EAS project
+        run: eas init --account amirrhp --non-interactive
       - name: Build Android preview APK on EAS
         run: eas build --platform android --profile preview --non-interactive
