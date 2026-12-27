@@ -25,7 +25,7 @@ import { I18nProvider, useI18n } from './src/i18n';
 import { CurrencyProvider } from './src/lib/CurrencyContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
-import { spacing, typography } from './src/theme/tokens';
+import { typography } from './src/theme/tokens';
 import { FadeSlideIn, PressableScale } from './src/components/Animated';
 import { AmbientBackground, Glass } from './src/components/ui';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -183,8 +183,9 @@ function Root() {
         onCancel={user ? () => setAuthOpen(false) : undefined} /></AmbientBackground>);
   }
 
-  // Family tab exists ONLY if the user belongs to a family.
-  const icons: Record<Tab, string> = { home: '⌂', transactions: '▤', family: '⚥', settings: '⚙' };
+  // Family tab exists ONLY if the user belongs to a family; settings always
+  // stays (Stitch's stats slot). With family: 5 slots around the center +.
+  const icons: Record<Tab, string> = { home: '⌂', transactions: '▤', family: '👥︎', settings: '⚙' };
   const tabs: { key: Tab; label: string }[] = [
     { key: 'home', label: t('home') }, { key: 'transactions', label: t('transactions') },
     ...(family ? [{ key: 'family' as Tab, label: t('family') }] : []),
@@ -193,17 +194,20 @@ function Root() {
 
   const half = Math.ceil(tabs.length / 2);
   const tabItem = (tb: { key: Tab; label: string }) => (
-    <Pressable key={tb.key} onPress={() => setTab(tb.key)} style={styles.tabItem}>
-      <Text style={{ fontSize: 20, color: tab === tb.key ? palette.goldBright : 'rgba(255,255,255,0.65)' }}>{icons[tb.key]}</Text>
-      <Text style={[typography.caption, { color: tab === tb.key ? palette.goldBright : 'rgba(255,255,255,0.65)' }]}>{tb.label}</Text>
+    <Pressable key={tb.key} onPress={() => setTab(tb.key)} style={styles.tabItem} accessibilityRole="button" accessibilityLabel={tb.label}>
+      <Text style={{ fontSize: 20, lineHeight: 24, color: tab === tb.key ? palette.goldBright : 'rgba(255,255,255,0.65)' }}>{icons[tb.key]}</Text>
+      <Text style={[typography.caption, { fontSize: 12, lineHeight: 16, color: tab === tb.key ? palette.goldBright : 'rgba(255,255,255,0.65)' }]} numberOfLines={1}>{tb.label}</Text>
     </Pressable>
   );
   return (
     <AmbientBackground>
       <StatusBar style="light" />
-      <View style={{ flex: 1, paddingBottom: 104 }}>
+      <View style={{ flex: 1, paddingBottom: 108 }}>
       <FadeSlideIn key={tab}>
-        {tab === 'home' && <HomeScreen user={user} transactions={transactions} />}
+        {tab === 'home' && (
+          <HomeScreen user={user} transactions={transactions} categories={categories}
+            onOpenSettings={() => setTab('settings')} onOpenTransactions={() => setTab('transactions')} />
+        )}
         {tab === 'transactions' && <TransactionsScreen transactions={transactions} categories={categories} onDelete={deleteTransaction} showPendingSync={!isLocal} />}
         {tab === 'family' && family && <FamilyScreen family={family} members={members} transactions={transactions} categories={categories} />}
         {tab === 'settings' && (
@@ -226,15 +230,18 @@ function Root() {
         )}
       </FadeSlideIn>
       </View>
-      <Glass strong style={[styles.tabBar, { direction: isRTL ? 'rtl' : 'ltr' }]}>
-        {tabs.slice(0, half).map(tabItem)}
-        <PressableScale onPress={() => setQuickAddOpen(true)}>
-          <LinearGradient colors={[palette.crimson, palette.navy]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.fab}>
-            <Text style={{ color: '#fff', fontSize: 28, lineHeight: 32 }}>+</Text>
-          </LinearGradient>
-        </PressableScale>
-        {tabs.slice(half).map(tabItem)}
-      </Glass>
+      <View style={styles.tabBarWrap}>
+        <Glass strong style={styles.tabBarGlass}>{null}</Glass>
+        <View style={[styles.tabBarRow, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+          {tabs.slice(0, half).map(tabItem)}
+          <PressableScale onPress={() => setQuickAddOpen(true)} style={styles.fabWrap} accessibilityRole="button" accessibilityLabel={t('addTransaction')}>
+            <LinearGradient colors={[palette.crimson, palette.navy]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.fab}>
+              <Text style={{ color: '#fff', fontSize: 28, lineHeight: 32 }}>+</Text>
+            </LinearGradient>
+          </PressableScale>
+          {tabs.slice(half).map(tabItem)}
+        </View>
+      </View>
       <QuickAddModal visible={quickAddOpen} categories={categories} hasFamily={!!family}
         onClose={() => setQuickAddOpen(false)} onSubmit={addTransaction} />
     </AmbientBackground>
@@ -247,7 +254,10 @@ export default function App() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabBar: { position: 'absolute', bottom: 22, start: 20, end: 20, flexDirection: 'row', alignItems: 'center', borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14 },
-  tabItem: { flex: 1, alignItems: 'center', gap: 2 },
-  fab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', shadowColor: palette.crimson, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  tabBarWrap: { position: 'absolute', bottom: 20, start: 16, end: 16, height: 76 },
+  tabBarGlass: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, borderRadius: 999 },
+  tabBarRow: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
+  tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 6 },
+  fabWrap: { transform: [{ translateY: -14 }], marginHorizontal: 6 },
+  fab: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', shadowColor: palette.goldBright, shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
 });

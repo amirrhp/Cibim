@@ -121,7 +121,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback<TFunction>((key, params) => {
     let text: string = MESSAGES[locale][key] ?? fa[key];
-    if (params) for (const [k, v] of Object.entries(params)) text = text.replace(`{${k}}`, String(v));
+    // split/join replaces every occurrence (budgetRemaining repeats {currency}).
+    if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
     return text;
   }, [locale]);
 

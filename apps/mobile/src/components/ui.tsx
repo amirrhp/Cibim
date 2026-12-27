@@ -1,7 +1,7 @@
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { LOCALES, useI18n } from '../i18n';
 import { convertMinor, CURRENCIES, currencyDef, exactRate } from '../lib/currency';
 import { formatMoney, toEnDigits } from '../lib/format';
@@ -9,6 +9,7 @@ import { useCurrency } from '../lib/CurrencyContext';
 import { useTheme } from '../theme/ThemeContext';
 import { palette, radius, spacing, typography } from '../theme/tokens';
 import { PressableScale } from './Animated';
+import { LOGO_DATA_URI } from './logoData';
 export function useDir() {
   const { isRTL } = useI18n();
   return { isRTL, direction: (isRTL ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
@@ -17,27 +18,57 @@ export function useDir() {
 }
 function useDirStyle() { return useDir().text; }
 const BlurTargetCtx = createContext<any>(null);
+
+/**
+ * One aurora light pool: concentric translucent rings whose alpha accumulates
+ * toward the centre, approximating the Stitch radial-gradient falloff
+ * (no SVG dependency). Physical placement matches the Stitch screenshot in
+ * both directions: gold top, crimson upper-side, navy bottom.
+ */
+function AuroraPool({ rgb, peak, size, style }: { rgb: readonly [number, number, number, number]; peak: number; size: number; style: ViewStyle }) {
+  const rings = 56;
+  const step = 1 - Math.pow(1 - peak, 1 / rings); // per-ring alpha so centre ~= peak
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
+      {Array.from({ length: rings }, (_, i) => {
+        const d = size * (1 - i / rings);
+        const inset = (size - d) / 2;
+        return <View key={i} style={{ position: 'absolute', top: inset, left: inset, width: d, height: d, borderRadius: d / 2, backgroundColor: `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${step.toFixed(3)})` }} />;
+      })}
+    </View>
+  );
+}
 export function AmbientBackground({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme(); const targetRef = useRef<any>(null);
+  const [gold, crimson, navy] = colors.aurora;
   return (
     <BlurTargetCtx.Provider value={targetRef}>
       <View style={{ flex: 1, backgroundColor: colors.background, overflow: 'hidden' }}>
-        <BlurTargetView ref={targetRef} style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-          <LinearGradient colors={colors.aurora} locations={[0, 0.38, 0.72, 1]} start={{ x: 0.85, y: 0 }} end={{ x: 0.1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <View style={[styles.glow, { top: -120, insetInlineEnd: -80, backgroundColor: 'rgba(217,164,65,0.50)' }]} />
-          <View style={[styles.glow, { top: '32%', insetInlineStart: -160, backgroundColor: 'rgba(176,30,50,0.55)' }]} />
-          <View style={[styles.glow, { bottom: -140, insetInlineEnd: -60, backgroundColor: 'rgba(27,58,117,0.80)' }]} />
+        <BlurTargetView ref={targetRef} style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: colors.background }]}>
+          <AuroraPool rgb={navy} peak={navy[3]} size={680} style={{ bottom: -300, left: -160 }} />
+          <AuroraPool rgb={crimson} peak={crimson[3]} size={600} style={{ top: '6%', right: -300 }} />
+          <AuroraPool rgb={gold} peak={gold[3]} size={560} style={{ top: -260, left: -170 }} />
         </BlurTargetView>
         {children}
       </View>
     </BlurTargetCtx.Provider>
   );
 }
+/**
+ * Liquid Glass pane: backdrop blur + navy translucent linear gradient
+ * rgba(16,42,92,.52) -> rgba(8,18,41,.68), specular top rim, radius 34.
+ */
 export function Glass({ children, style, strong }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; strong?: boolean }) {
   const { colors } = useTheme(); const target = useContext(BlurTargetCtx);
   return (
-    <BlurView blurTarget={target ?? undefined} blurMethod="dimezisBlurView" intensity={strong ? 55 : 38} tint={colors.blurTint}
-      style={[styles.glass, { backgroundColor: strong ? colors.glassStrong : colors.glass, borderColor: colors.glassBorder, borderTopColor: colors.specular }, style]}>
+    <BlurView blurTarget={target ?? undefined} blurMethod="dimezisBlurView" intensity={strong ? 60 : 45} tint={colors.blurTint}
+      style={[styles.glass, { borderColor: colors.glassBorder, borderTopColor: colors.specular }, style]}>
+      <LinearGradient pointerEvents="none"
+        colors={[strong ? colors.glassStrongFrom : colors.glassFrom, strong ? colors.glassStrongTo : colors.glassTo]}
+        start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0)', colors.specular, 'rgba(255,255,255,0)']}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+        style={{ position: 'absolute', top: 0, left: 28, right: 28, height: 1.5, opacity: 0.8 }} />
       {children}
     </BlurView>
   );
@@ -59,22 +90,23 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme(); const dir = useDirStyle();
   return <Text style={[typography.heading, dir, { color: colors.text, marginTop: spacing.sm }]}>{children}</Text>;
 }
+/** Emir's real logo artwork (embedded base64, transparent background). */
 export function LogoMark({ size = 56 }: { size?: number }) {
-  const navy = '#12275A', crimson = '#A6192E', gold = '#E3B341';
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', top: size * 0.08, width: size * 0.44, height: size * 0.44, borderRadius: size * 0.22, backgroundColor: gold, borderWidth: Math.max(2, size * 0.035), borderColor: '#B8860B', zIndex: 1 }} />
-      <View style={{ position: 'absolute', bottom: size * 0.06, width: size * 0.92, height: size * 0.62, backgroundColor: navy, borderTopLeftRadius: size * 0.1, borderTopRightRadius: size * 0.1, borderBottomLeftRadius: size * 0.34, borderBottomRightRadius: size * 0.34, overflow: 'hidden' }}>
-        <View style={{ height: size * 0.2, backgroundColor: crimson, borderBottomWidth: Math.max(2, size * 0.03), borderBottomColor: gold }} />
-      </View>
-    </View>
-  );
+  return <Image source={{ uri: LOGO_DATA_URI }} resizeMode="contain" style={{ width: size, height: size }} accessibilityLabel="Cibim" />;
 }
-export function LogoTile({ size = 132 }: { size?: number }) {
+/** Centered logo in a navy squircle tile with a crimson/orange rim (Stitch hero). */
+export function LogoTile({ size = 128 }: { size?: number }) {
+  const rim = Math.max(4, size * 0.04);
   return (
-    <Glass strong style={{ width: size, height: size, borderRadius: size * 0.3, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(200,70,50,0.85)', alignSelf: 'center', padding: 0 }}>
-      <LogoMark size={size * 0.72} />
-    </Glass>
+    <LinearGradient colors={['#E07A45', palette.rim, palette.crimson]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }}
+      style={{ width: size, height: size, borderRadius: size * 0.3, padding: rim, alignSelf: 'center',
+        shadowColor: '#040A1C', shadowOpacity: 0.55, shadowRadius: 28, shadowOffset: { width: 0, height: 16 }, elevation: 12 }}>
+      <LinearGradient colors={['#1B3A75', '#0D2350', '#081229']} start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }}
+        style={{ flex: 1, borderRadius: size * 0.3 - rim, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+          borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', borderTopColor: 'rgba(255,255,255,0.55)' }}>
+        <LogoMark size={size * 0.78} />
+      </LinearGradient>
+    </LinearGradient>
   );
 }
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -88,24 +120,39 @@ export function BodyText({ children, muted }: { children: React.ReactNode; muted
   const { colors } = useTheme(); const dir = useDirStyle();
   return <Text style={[typography.body, dir, { color: muted ? colors.muted : colors.text }]}>{children}</Text>;
 }
-export function Button({ title, onPress, loading, ghost }: { title: string; onPress: () => void; loading?: boolean; ghost?: boolean }) {
+/**
+ * Droplet pill button (~52 high). Primary is the Stitch droplet gradient
+ * gold -> navy -> crimson (translucent glass, never solid crimson);
+ * ghost is a pale glass droplet. Optional gold icon sits beside the label.
+ */
+export function Button({ title, onPress, loading, ghost, icon }: { title: string; onPress: () => void; loading?: boolean; ghost?: boolean; icon?: React.ReactNode }) {
   const { colors } = useTheme();
+  const content = loading
+    ? <ActivityIndicator color="#fff" />
+    : (<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}>
+        {!!icon && icon}
+        <Text style={[typography.titleMd, { color: colors.text, textAlign: 'center' }]}>{title}</Text>
+      </View>);
   if (ghost) return (
     <PressableScale onPress={onPress} disabled={loading}>
-      <Glass style={styles.button}>{loading ? <ActivityIndicator color={colors.text} /> : <Text style={[typography.bodyMedium, { color: colors.text }]}>{title}</Text>}</Glass>
+      <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.07)', 'rgba(217,164,65,0.12)']} locations={[0, 0.58, 1]}
+        start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={[styles.button, styles.buttonGhost]}>
+        {content}
+      </LinearGradient>
     </PressableScale>
   );
   return (
     <PressableScale onPress={onPress} disabled={loading}>
-      <LinearGradient colors={[palette.crimson, palette.navy]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.button, styles.buttonPrimary]}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={[typography.bodyMedium, { color: '#fff' }]}>{title}</Text>}
+      <LinearGradient colors={['rgba(217,164,65,0.42)', 'rgba(16,42,92,0.78)', 'rgba(176,30,50,0.46)']} locations={[0, 0.54, 1]}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.button, styles.buttonPrimary]}>
+        {content}
       </LinearGradient>
     </PressableScale>
   );
 }
 export function Field(props: TextInputProps) {
   const { colors } = useTheme(); const dir = useDirStyle(); const { style, ...rest } = props;
-  return <TextInput placeholderTextColor={colors.muted} {...rest} style={[styles.field, typography.body, dir, { color: colors.text, backgroundColor: colors.input, borderColor: colors.glassBorder }, style]} />;
+  return <TextInput placeholderTextColor={colors.muted} {...rest} style={[styles.field, typography.body, dir, { color: colors.text, backgroundColor: colors.input, borderColor: colors.glassBorder, borderTopColor: colors.specular }, style]} />;
 }
 export function Chip({ title, selected, onPress }: { title: string; selected: boolean; onPress: () => void }) {
   const { colors } = useTheme();
@@ -161,12 +208,12 @@ export function Money({ amountMinor, sign, prominent, color }: { amountMinor: nu
   </View>);
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, paddingTop: spacing.xxl, gap: spacing.lg },
-  glow: { position: 'absolute', width: 420, height: 420, borderRadius: 210, opacity: 0.32 },
-  glass: { borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden' },
-  card: { padding: 20, gap: spacing.md },
-  button: { borderRadius: radius.pill, minHeight: 56, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center' },
-  buttonPrimary: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', shadowColor: palette.crimson, shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
-  field: { borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, minHeight: 56, paddingVertical: 12 },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 9 },
+  screen: { flex: 1, paddingHorizontal: spacing.page, paddingTop: 56, gap: spacing.xl },
+  glass: { borderWidth: 1, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: 'rgba(8,18,41,0.35)' },
+  card: { padding: spacing.xl, gap: spacing.lg },
+  button: { borderRadius: radius.pill, minHeight: 52, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center' },
+  buttonPrimary: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.30)', borderTopColor: 'rgba(255,255,255,0.68)', shadowColor: '#040A1C', shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  buttonGhost: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', borderTopColor: 'rgba(255,255,255,0.58)', backgroundColor: 'rgba(16,42,92,0.35)', shadowColor: '#040A1C', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
+  field: { borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.lg, minHeight: 52, paddingVertical: spacing.md },
+  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: 9 },
 });
