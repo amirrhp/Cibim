@@ -27,6 +27,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { spacing, typography } from './src/theme/tokens';
 import { FadeSlideIn, PressableScale } from './src/components/Animated';
+import { AmbientBackground, Glass } from './src/components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { palette } from './src/theme/tokens';
 
 // Direction (RTL/LTR) is driven by the selected locale in I18nProvider.
 
@@ -168,28 +171,37 @@ function Root() {
   };
 
   if (!ready || !fontsLoaded) {
-    return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.accent} /></View>;
+    return <AmbientBackground><View style={styles.center}><ActivityIndicator color={colors.accent} /></View></AmbientBackground>;
   }
   if (locked) {
-    return (<><StatusBar style={resolved === 'dark' ? 'light' : 'dark'} /><LockScreen onUnlock={() => setLocked(false)} /></>);
+    return (<AmbientBackground><StatusBar style="light" /><LockScreen onUnlock={() => setLocked(false)} /></AmbientBackground>);
   }
   if (!user || authOpen) {
-    return (<><StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
+    return (<AmbientBackground><StatusBar style="light" />
       <AuthScreen onAuthed={(u) => { bootstrap(u).catch(() => {}); }}
         onContinueLocal={user ? undefined : (name) => { enterLocalMode(name).catch(() => {}); }}
-        onCancel={user ? () => setAuthOpen(false) : undefined} /></>);
+        onCancel={user ? () => setAuthOpen(false) : undefined} /></AmbientBackground>);
   }
 
   // Family tab exists ONLY if the user belongs to a family.
+  const icons: Record<Tab, string> = { home: '⌂', transactions: '▤', family: '⚥', settings: '⚙' };
   const tabs: { key: Tab; label: string }[] = [
     { key: 'home', label: t('home') }, { key: 'transactions', label: t('transactions') },
     ...(family ? [{ key: 'family' as Tab, label: t('family') }] : []),
     { key: 'settings', label: t('settings') },
   ];
 
+  const half = Math.ceil(tabs.length / 2);
+  const tabItem = (tb: { key: Tab; label: string }) => (
+    <Pressable key={tb.key} onPress={() => setTab(tb.key)} style={styles.tabItem}>
+      <Text style={{ fontSize: 20, color: tab === tb.key ? palette.goldBright : 'rgba(255,255,255,0.65)' }}>{icons[tb.key]}</Text>
+      <Text style={[typography.caption, { color: tab === tb.key ? palette.goldBright : 'rgba(255,255,255,0.65)' }]}>{tb.label}</Text>
+    </Pressable>
+  );
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
+    <AmbientBackground>
+      <StatusBar style="light" />
+      <View style={{ flex: 1, paddingBottom: 104 }}>
       <FadeSlideIn key={tab}>
         {tab === 'home' && <HomeScreen user={user} transactions={transactions} />}
         {tab === 'transactions' && <TransactionsScreen transactions={transactions} categories={categories} onDelete={deleteTransaction} showPendingSync={!isLocal} />}
@@ -213,22 +225,19 @@ function Root() {
             }} />
         )}
       </FadeSlideIn>
-      <View style={styles.fabWrap}>
-        <PressableScale onPress={() => setQuickAddOpen(true)} style={[styles.fab, { backgroundColor: colors.accent }]}>
-          <Text style={[typography.heading, { color: colors.onAccent }]}>＋</Text>
+      </View>
+      <Glass strong style={[styles.tabBar, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+        {tabs.slice(0, half).map(tabItem)}
+        <PressableScale onPress={() => setQuickAddOpen(true)}>
+          <LinearGradient colors={[palette.crimson, palette.navy]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.fab}>
+            <Text style={{ color: '#fff', fontSize: 28, lineHeight: 32 }}>+</Text>
+          </LinearGradient>
         </PressableScale>
-      </View>
-      <View style={[styles.tabBar, { backgroundColor: colors.surface, borderTopColor: colors.border, direction: isRTL ? 'rtl' : 'ltr' }]}>
-        {tabs.map((tb) => (
-          <Pressable key={tb.key} onPress={() => setTab(tb.key)} style={styles.tabItem}>
-            <Text style={[typography.label, { color: tab === tb.key ? colors.text : colors.muted }]}>{tb.label}</Text>
-            <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 4, backgroundColor: tab === tb.key ? colors.accent : 'transparent' }} />
-          </Pressable>
-        ))}
-      </View>
+        {tabs.slice(half).map(tabItem)}
+      </Glass>
       <QuickAddModal visible={quickAddOpen} categories={categories} hasFamily={!!family}
         onClose={() => setQuickAddOpen(false)} onSubmit={addTransaction} />
-    </View>
+    </AmbientBackground>
   );
 }
 
@@ -238,8 +247,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabBar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingBottom: 20 },
-  tabItem: { flex: 1, alignItems: 'center' },
-  fabWrap: { position: 'absolute', bottom: 92, alignSelf: 'center' },
-  fab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  tabBar: { position: 'absolute', bottom: 22, start: 20, end: 20, flexDirection: 'row', alignItems: 'center', borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14 },
+  tabItem: { flex: 1, alignItems: 'center', gap: 2 },
+  fab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', shadowColor: palette.crimson, shadowOpacity: 0.55, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
 });

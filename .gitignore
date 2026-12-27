@@ -7,3 +7,11 @@ node_modules/
 .expo/
 dist/
 .DS_Store
+# Binary brand source (repo stays text-only for connector pushes; see docs/FEATURES.md)
+apps/mobile/assets/logo-source.jpg
+docs/assets/logo-source.jpg
+
+# Generated design/QA screenshots (binary, text-only repo)
+docs/stitch-screens/
+docs/stitch-screens-v2/
+docs/qa-liquid-glass/

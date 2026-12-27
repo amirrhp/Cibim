@@ -126,6 +126,7 @@ flowchart LR
   برای دریافت تغییرات خودتان و خانواده.
 - بک‌اند لایه‌ای است: `api → services → repositories → models`.
 - جزئیات کامل: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- فهرست کامل قابلیت‌ها: [docs/FEATURES.md](docs/FEATURES.md)
 
 ## مدل خانواده
 

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Category, Family, FamilyMember, Scope, Transaction, TransactionKind, User } from '../api/types';
-import { BodyText, Button, Card, Chip, ChipRow, CurrencyPicker, ErrorText, Field, Label, LanguagePicker, Money, Screen, SectionTitle, useDir } from '../components/ui';
+import { AmbientBackground, BodyText, Button, Card, Chip, ChipRow, CurrencyPicker, ErrorText, Field, Glass, Label, LanguagePicker, LogoMark, Money, Screen, SectionTitle, useDir } from '../components/ui';
+import { palette } from '../theme/tokens';
 import { categoryLabel, localizeError, useI18n, type Locale } from '../i18n';
 import { currentMonthLabel, formatDate, formatMoney, isInCurrentMonth, parseAmountToMinor } from '../lib/format';
 import { convertMinor } from '../lib/currency';
@@ -20,26 +21,34 @@ export function totals(txs: Transaction[], locale: Locale) {
 
 function TotalsCard({ txs }: { txs: Transaction[] }) {
   const { colors } = useTheme(); const { t, locale } = useI18n(); const { direction, text } = useDir();
-  const { currency, def } = useCurrency();
+  const { currency, def, secondaryDef } = useCurrency();
   const sums = totals(txs, locale);
   const money = (n: number) => formatMoney(n, locale, currency, t(def.nameKey));
-  const Stat = ({ label, value, color }: { label: string; value: string; color: string }) => (
-    <View style={{ flex: 1, gap: 2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, direction }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-        <Text style={[typography.label, text, { color: colors.muted }]}>{label}</Text>
+  const Stat = ({ label, value, color, arrow }: { label: string; value: string; color: string; arrow: string }) => (
+    <Glass strong style={{ flex: 1, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, direction }}>
+        <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: color }}>
+          <Text style={{ color: '#fff', fontSize: 16 }}>{arrow}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[typography.caption, text, { color: colors.muted }]}>{label}</Text>
+          <Text style={[typography.bodyMedium, text, { color }]}>{value}</Text>
+        </View>
       </View>
-      <Text style={[typography.bodyMedium, text, { color: colors.text }]}>{value}</Text>
-    </View>
+    </Glass>
   );
   return (
-    <Card>
-      <Label>{currentMonthLabel(locale)}</Label>
+    <Card style={{ borderRadius: radius.xl, padding: 22 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', direction }}>
+        <Label>{currentMonthLabel(locale)}</Label>
+        {!!secondaryDef && <View style={{ backgroundColor: 'rgba(8,26,61,0.65)', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5, borderWidth: 1, borderColor: colors.glassBorder }}>
+          <Text style={[typography.caption, { color: palette.goldBright }]}>{def.code} / {secondaryDef.code}</Text></View>}
+      </View>
       <Money amountMinor={sums.balance} prominent />
-      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+      <View style={{ height: 1, backgroundColor: colors.border }} />
       <View style={{ flexDirection: 'row', gap: spacing.md, direction }}>
-        <Stat label={t('income')} value={money(sums.income)} color={colors.accent} />
-        <Stat label={t('expense')} value={money(sums.expense)} color={colors.danger} />
+        <Stat label={t('income')} value={money(sums.income)} color={colors.income} arrow="↓" />
+        <Stat label={t('expense')} value={money(sums.expense)} color={colors.danger} arrow="↑" />
       </View>
     </Card>
   );
@@ -49,11 +58,19 @@ export function HomeScreen({ user, transactions }: { user: User; transactions: T
   const showPendingSync = !user.local;
   const { t } = useI18n();
   const personal = transactions.filter((tx) => tx.scope === 'personal');
+  const { direction } = useDir();
   return (
-    <Screen title={t('greeting', { name: user.name })}>
+    <Screen header={(
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, direction }}>
+        <Glass strong style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', padding: 0 }}><LogoMark size={40} /></Glass>
+        <View style={{ flex: 1 }}>
+          <Text style={[typography.heading, { color: '#fff' }]}>{user.name === t('localUserName') ? t('appName') : t('greeting', { name: user.name })}</Text>
+          <Label>{t('tagline')}</Label>
+        </View>
+      </View>)}>
       <TotalsCard txs={personal} />
       <SectionTitle>{t('recentPersonal')}</SectionTitle>
-      <Card><TransactionList transactions={personal.slice(0, 5)} categories={[]} showPendingSync={showPendingSync} /></Card>
+      <TransactionList transactions={personal.slice(0, 5)} categories={[]} showPendingSync={showPendingSync} />
     </Screen>
   );
 }
@@ -68,21 +85,22 @@ export function TransactionList({ transactions, categories, onDelete, showPendin
     const cat = categories.find((c) => c.id === id);
     return cat ? categoryLabel(t, cat) : undefined;
   };
-  if (!transactions.length) return <BodyText muted>{t('noTransactions')}</BodyText>;
+  if (!transactions.length) return <Card style={{ alignItems: 'center', paddingVertical: 36 }}><LogoMark size={64} /><BodyText muted>{t('noTransactions')}</BodyText></Card>;
   return (
     <FlatList data={transactions} keyExtractor={(tx) => tx.id}
       renderItem={({ item, index }) => (
         <ListItemIn index={index}>
-        <Pressable onLongPress={() => onDelete?.(item)} style={[styles.txRow, { borderBottomColor: colors.border, direction }]}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: item.kind === 'income' ? colors.accentSoft : colors.surfaceMuted }}>
-            <Text style={[typography.bodyMedium, { color: item.kind === 'income' ? colors.accent : colors.muted }]}>{item.kind === 'income' ? '↓' : '↑'}</Text>
+        <Pressable onLongPress={() => onDelete?.(item)}>
+        <Glass style={[styles.txRow, { direction }]}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: item.kind === 'income' ? 'rgba(74,222,128,0.20)' : 'rgba(176,30,50,0.35)' }}>
+            <Text style={[typography.bodyMedium, { color: item.kind === 'income' ? colors.income : colors.danger }]}>{item.kind === 'income' ? '↓' : '↑'}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <BodyText>{item.note || catLabel(item.category_id) || (item.kind === 'income' ? t('income') : t('expense'))}</BodyText>
             <Label>{[catLabel(item.category_id), formatDate(item.occurred_at, locale), showPendingSync && item.dirty ? t('pendingSync') : ''].filter(Boolean).join(' · ')}</Label>
           </View>
-          <Money amountMinor={item.amount} sign={item.kind === 'income' ? '+' : '−'} />
-        </Pressable>
+          <Money amountMinor={item.amount} sign={item.kind === 'income' ? '+' : '−'} color={item.kind === 'income' ? colors.income : colors.danger} />
+        </Glass></Pressable>
         </ListItemIn>
       )} />
   );
@@ -92,10 +110,17 @@ export function TransactionsScreen({ transactions, categories, onDelete, showPen
   transactions: Transaction[]; categories: Category[]; onDelete: (tx: Transaction) => void; showPendingSync?: boolean;
 }) {
   const { t } = useI18n();
+  const [filter, setFilter] = useState<'all' | TransactionKind>('all');
+  const shown = filter === 'all' ? transactions : transactions.filter((tx) => tx.kind === filter);
   return (
     <Screen title={t('transactions')}>
+      <ChipRow>
+        <Chip title={t('transactions')} selected={filter === 'all'} onPress={() => setFilter('all')} />
+        <Chip title={t('income')} selected={filter === 'income'} onPress={() => setFilter('income')} />
+        <Chip title={t('expense')} selected={filter === 'expense'} onPress={() => setFilter('expense')} />
+      </ChipRow>
       <Label>{t('deleteHint')}</Label>
-      <TransactionList transactions={transactions} categories={categories} onDelete={onDelete} showPendingSync={showPendingSync} />
+      <TransactionList transactions={shown} categories={categories} onDelete={onDelete} showPendingSync={showPendingSync} />
     </Screen>
   );
 }
@@ -139,7 +164,7 @@ export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onS
   ];
   return (
     <Screen title={t('settings')}>
-      <ScrollView contentContainerStyle={{ gap: spacing.md }}>
+      <ScrollView contentContainerStyle={{ gap: spacing.md, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         {isLocal ? (
           <Card>
             <Label>{t('localModeTitle')}</Label>
@@ -244,7 +269,9 @@ export function QuickAddModal({ visible, categories, hasFamily, onClose, onSubmi
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Animated.View entering={FadeIn.duration(180)} style={styles.modalBackdrop}>
-        <View style={[styles.modalSheet, { backgroundColor: colors.background, direction: isRTL ? 'rtl' : 'ltr' }]}>
+        <AmbientBackground>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Glass strong style={[styles.modalSheet, { direction: isRTL ? 'rtl' : 'ltr' }]}>
           <Text style={[typography.heading, { textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr', color: colors.text }]}>{t('addTransaction')}</Text>
           <ChipRow>
             <Chip title={t('expense')} selected={kind === 'expense'} onPress={() => setKind('expense')} />
@@ -262,7 +289,7 @@ export function QuickAddModal({ visible, categories, hasFamily, onClose, onSubmi
           <ErrorText message={error} />
           <Button title={t('submit')} onPress={submit} />
           <Button title={t('cancel')} ghost onPress={onClose} />
-        </View>
+        </Glass></View></AmbientBackground>
       </Animated.View>
     </Modal>
   );
@@ -270,7 +297,7 @@ export function QuickAddModal({ visible, categories, hasFamily, onClose, onSubmi
 
 const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between' },
-  txRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: spacing.md },
-  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  modalSheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  txRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, gap: spacing.md, marginBottom: 12, borderRadius: radius.lg },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(4,10,28,0.45)' },
+  modalSheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
 });

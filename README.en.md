@@ -126,6 +126,7 @@ flowchart LR
   and your family's changes.
 - The backend is layered: `api → services → repositories → models`.
 - Full details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Complete feature inventory: [docs/FEATURES.md](docs/FEATURES.md)
 
 ## Family model
 

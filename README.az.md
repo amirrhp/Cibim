@@ -132,6 +132,7 @@ flowchart LR
   sizin və ailənizin dəyişikliklərini qaytarır.
 - Backend qatlıdır: `api → services → repositories → models`.
 - Ətraflı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Tam funksiya siyahısı: [docs/FEATURES.md](docs/FEATURES.md)
 
 ## Ailə modeli
 

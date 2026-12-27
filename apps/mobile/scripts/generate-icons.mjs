@@ -18,7 +18,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
-const ACCENT = [14, 124, 102, 255]; // #0E7C66
+// Emir's logo palette (2026-12-27): navy pocket, crimson band, gold coin.
+const NAVY = [18, 39, 90, 255]; // #12275A
+const CRIMSON = [166, 25, 46, 255]; // #A6192E
+const GOLD = [227, 179, 65, 255]; // #E3B341
+const GOLD_DARK = [184, 134, 11, 255];
 const WHITE = [255, 255, 255, 255];
 const TRANSPARENT = [0, 0, 0, 0];
 
@@ -82,27 +86,37 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-/** Pocket outline (rounded U) as a stroked path, stroke width 72. */
-function inPocket(x, y) {
-  let d = Math.min(
-    distToSegment(x, y, 272, 320, 752, 320), // top edge
-    distToSegment(x, y, 272, 320, 272, 540), // left side
-    distToSegment(x, y, 752, 320, 752, 540), // right side
-  );
-  if (y >= 540) {
-    // bottom semicircle: center (512,540), radius 240
-    d = Math.min(d, Math.abs(Math.hypot(x - 512, y - 540) - 240));
+/** Logo mark in 1024 design space, approximating assets/icon.svg. */
+function inPocketBody(x, y) {
+  if (x < 172 || x > 852 || y < 360) return false;
+  if (y <= 610) return true;
+  return ((x - 512) / 340) ** 2 + ((y - 610) / 260) ** 2 <= 1;
+}
+function inBand(x, y) {
+  // crimson trapezoid band across pocket top, V bottom edge
+  if (!inPocketBody(x, y) || y > 640) return false;
+  const vEdge = 450 + (1 - Math.abs(x - 512) / 340) * 190;
+  return y <= vEdge;
+}
+function inCoin(x, y) { return Math.hypot(x - 512, y - 350) <= 150; }
+function inCoinRing(x, y) { const d = Math.hypot(x - 512, y - 350); return d <= 125 && d >= 104; }
+function inFold(x, y) {
+  // navy fold wrapping coin bottom
+  return x >= 362 && x <= 662 && y >= 430 && y <= 560 &&
+    Math.hypot((x - 512) / 150, (y - 430) / 130) <= 1.15 && y >= 430 + Math.abs(x - 512) * 0.25;
+}
+function logoShade(x, y) {
+  if (inFold(x, y)) return NAVY;
+  if (inCoinRing(x, y)) return GOLD_DARK;
+  if (inCoin(x, y)) return GOLD;
+  if (inBand(x, y)) {
+    const vEdge = 450 + (1 - Math.abs(x - 512) / 340) * 190;
+    return Math.abs(y - vEdge) <= 9 ? GOLD : CRIMSON;
   }
-  return d <= 36;
+  if (inPocketBody(x, y)) return NAVY;
+  return TRANSPARENT;
 }
-
-function inCoin(x, y) {
-  return Math.hypot(x - 512, y - 256) <= 72;
-}
-
-function inMark(x, y) {
-  return inPocket(x, y) || inCoin(x, y);
-}
+function inMark(x, y) { return logoShade(x, y) !== TRANSPARENT; }
 
 function inRoundedRect(x, y) {
   const r = 224;
@@ -142,14 +156,16 @@ function render(size, shade) {
   return rgba;
 }
 
-const iconShade = (x, y) =>
-  inMark(x, y) ? WHITE : inRoundedRect(x, y) ? ACCENT : TRANSPARENT;
+const iconShade = (x, y) => {
+  const c = logoShade(x, y);
+  return c !== TRANSPARENT ? c : inRoundedRect(x, y) ? WHITE : TRANSPARENT;
+};
 
 // Adaptive-icon foreground: mark inside the safe zone (66%), transparent bg.
 const foregroundShade = (x, y) => {
   const dx = (x - 512) / 0.66 + 512;
   const dy = (y - 512) / 0.66 + 512;
-  return inMark(dx, dy) ? WHITE : TRANSPARENT;
+  return logoShade(dx, dy);
 };
 
 function save(name, size, shade) {
@@ -161,6 +177,9 @@ save("icon.png", 1024, iconShade);
 save("splash-icon.png", 512, iconShade);
 save("favicon.png", 48, iconShade);
 save("android-icon-foreground.png", 1024, foregroundShade);
-save("android-icon-background.png", 1024, () => ACCENT);
-save("android-icon-monochrome.png", 1024, foregroundShade);
+save("android-icon-background.png", 1024, () => WHITE);
+save("android-icon-monochrome.png", 1024, (x, y) => {
+  const dx = (x - 512) / 0.66 + 512, dy = (y - 512) / 0.66 + 512;
+  return inMark(dx, dy) ? NAVY : TRANSPARENT;
+});
 console.log(`icons written to ${ASSETS}`);

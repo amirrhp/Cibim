@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BodyText, Button, ErrorText, Field, Label, LogoMark, useDir } from '../components/ui';
+import { BodyText, Button, Card, ErrorText, Field, Label, LogoTile, useDir } from '../components/ui';
 import { useI18n } from '../i18n';
 import { authenticateBiometric, biometricAvailable, biometricEnabled, verifyPin } from '../lib/appLock';
 import { useTheme } from '../theme/ThemeContext';
@@ -33,9 +33,10 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background, direction }]}>
-      <LogoMark />
-      <Text style={[typography.title, { color: colors.text }]}>{t('appName')}</Text>
+    <View style={[styles.root, { direction }]}>
+      <LogoTile size={112} />
+      <Text style={[typography.title, { color: colors.text, textAlign: 'center' }]}>{t('appName')}</Text>
+      <Card>
       <Label>{t('enterPin')}</Label>
       <Field value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 8))}
         keyboardType="number-pad" secureTextEntry autoFocus placeholder="••••"
@@ -44,6 +45,7 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       <Button title={t('unlock')} onPress={submit} />
       {bioReady && <Button title={t('useBiometric')} ghost onPress={tryBiometric} />}
       <BodyText muted>{t('lockHint')}</BodyText>
+      </Card>
     </View>
   );
 }
