@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BodyText, Button, ErrorText, Field, Label } from '../components/ui';
+import { BodyText, Button, ErrorText, Field, Label, LogoMark, useDir } from '../components/ui';
 import { useI18n } from '../i18n';
 import { authenticateBiometric, biometricAvailable, biometricEnabled, verifyPin } from '../lib/appLock';
 import { useTheme } from '../theme/ThemeContext';
@@ -9,7 +9,7 @@ import { spacing, typography } from '../theme/tokens';
 /** Lock screen shown on start / after background timeout when a PIN is set. */
 export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t } = useI18n(); const { direction } = useDir();
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [bioReady, setBioReady] = useState(false);
@@ -33,7 +33,8 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, { backgroundColor: colors.background, direction }]}>
+      <LogoMark />
       <Text style={[typography.title, { color: colors.text }]}>{t('appName')}</Text>
       <Label>{t('enterPin')}</Label>
       <Field value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 8))}

@@ -130,7 +130,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     setLocale,
     t,
     isRTL: isRtlLocale(locale),
-    directionMismatch: Platform.OS !== 'web' && I18nManager.isRTL !== isRtlLocale(locale),
+    directionMismatch: false, // layout direction applied via style per-locale, no restart needed
   }), [locale, setLocale, t]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

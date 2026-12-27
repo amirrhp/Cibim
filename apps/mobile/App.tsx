@@ -42,7 +42,7 @@ type Tab = 'home' | 'transactions' | 'family' | 'settings';
 
 function Root() {
   const { colors, resolved } = useTheme();
-  const { t } = useI18n();
+  const { t, isRTL } = useI18n();
   // Vazirmatn from @expo-google-fonts/vazirmatn (no font binaries in git).
   const [fontsLoaded] = useFonts({ Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_700Bold });
   const repoRef = useRef<Repository | null>(null);
@@ -218,10 +218,11 @@ function Root() {
           <Text style={[typography.heading, { color: colors.onAccent }]}>＋</Text>
         </PressableScale>
       </View>
-      <View style={[styles.tabBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-        {tabs.map((t) => (
-          <Pressable key={t.key} onPress={() => setTab(t.key)} style={styles.tabItem}>
-            <Text style={[typography.bodyMedium, { color: tab === t.key ? colors.accent : colors.muted }]}>{t.label}</Text>
+      <View style={[styles.tabBar, { backgroundColor: colors.surface, borderTopColor: colors.border, direction: isRTL ? 'rtl' : 'ltr' }]}>
+        {tabs.map((tb) => (
+          <Pressable key={tb.key} onPress={() => setTab(tb.key)} style={styles.tabItem}>
+            <Text style={[typography.label, { color: tab === tb.key ? colors.text : colors.muted }]}>{tb.label}</Text>
+            <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 4, backgroundColor: tab === tb.key ? colors.accent : 'transparent' }} />
           </Pressable>
         ))}
       </View>
@@ -237,8 +238,8 @@ export default function App() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabBar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: spacing.md },
+  tabBar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingBottom: 20 },
   tabItem: { flex: 1, alignItems: 'center' },
-  fabWrap: { position: 'absolute', bottom: 84, alignSelf: 'center' },
-  fab: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  fabWrap: { position: 'absolute', bottom: 92, alignSelf: 'center' },
+  fab: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
 });

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Category, Family, FamilyMember, Scope, Transaction, TransactionKind, User } from '../api/types';
-import { BodyText, Button, Card, Chip, CurrencyPicker, ErrorText, Field, Label, LanguagePicker, Money, Screen } from '../components/ui';
+import { BodyText, Button, Card, Chip, ChipRow, CurrencyPicker, ErrorText, Field, Label, LanguagePicker, Money, Screen, SectionTitle, useDir } from '../components/ui';
 import { categoryLabel, localizeError, useI18n, type Locale } from '../i18n';
 import { currentMonthLabel, formatDate, formatMoney, isInCurrentMonth, parseAmountToMinor } from '../lib/format';
 import { convertMinor } from '../lib/currency';
@@ -10,7 +10,6 @@ import { biometricAvailable, biometricEnabled, hasPin, isValidPin, removePin, se
 import { useTheme } from '../theme/ThemeContext';
 import { radius, spacing, typography, type ThemePreference } from '../theme/tokens';
 import { Animated, FadeIn, ListItemIn } from '../components/Animated';
-import { SlideInDown } from 'react-native-reanimated';
 
 export function totals(txs: Transaction[], locale: Locale) {
   const month = txs.filter((t) => isInCurrentMonth(t.occurred_at, locale));
@@ -20,17 +19,27 @@ export function totals(txs: Transaction[], locale: Locale) {
 }
 
 function TotalsCard({ txs }: { txs: Transaction[] }) {
-  const { colors } = useTheme(); const { t, locale, isRTL } = useI18n();
+  const { colors } = useTheme(); const { t, locale } = useI18n(); const { direction, text } = useDir();
   const { currency, def } = useCurrency();
   const sums = totals(txs, locale);
   const money = (n: number) => formatMoney(n, locale, currency, t(def.nameKey));
+  const Stat = ({ label, value, color }: { label: string; value: string; color: string }) => (
+    <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, direction }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+        <Text style={[typography.label, text, { color: colors.muted }]}>{label}</Text>
+      </View>
+      <Text style={[typography.bodyMedium, text, { color: colors.text }]}>{value}</Text>
+    </View>
+  );
   return (
     <Card>
       <Label>{currentMonthLabel(locale)}</Label>
       <Money amountMinor={sums.balance} prominent />
-      <View style={styles.rowBetween}>
-        <BodyText>{t('income')}: {money(sums.income)}</BodyText>
-        <BodyText>{t('expense')}: {money(sums.expense)}</BodyText>
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+      <View style={{ flexDirection: 'row', gap: spacing.md, direction }}>
+        <Stat label={t('income')} value={money(sums.income)} color={colors.accent} />
+        <Stat label={t('expense')} value={money(sums.expense)} color={colors.danger} />
       </View>
     </Card>
   );
@@ -43,8 +52,8 @@ export function HomeScreen({ user, transactions }: { user: User; transactions: T
   return (
     <Screen title={t('greeting', { name: user.name })}>
       <TotalsCard txs={personal} />
-      <Label>{t('recentPersonal')}</Label>
-      <TransactionList transactions={personal.slice(0, 5)} categories={[]} showPendingSync={showPendingSync} />
+      <SectionTitle>{t('recentPersonal')}</SectionTitle>
+      <Card><TransactionList transactions={personal.slice(0, 5)} categories={[]} showPendingSync={showPendingSync} /></Card>
     </Screen>
   );
 }
@@ -54,7 +63,7 @@ export function TransactionList({ transactions, categories, onDelete, showPendin
   /** False in local (no-account) mode, where nothing is queued for a server. */
   showPendingSync?: boolean;
 }) {
-  const { colors } = useTheme(); const { t, locale } = useI18n(); const { currency, def } = useCurrency();
+  const { colors } = useTheme(); const { t, locale } = useI18n(); const { direction } = useDir();
   const catLabel = (id: string | null) => {
     const cat = categories.find((c) => c.id === id);
     return cat ? categoryLabel(t, cat) : undefined;
@@ -64,7 +73,10 @@ export function TransactionList({ transactions, categories, onDelete, showPendin
     <FlatList data={transactions} keyExtractor={(tx) => tx.id}
       renderItem={({ item, index }) => (
         <ListItemIn index={index}>
-        <Pressable onLongPress={() => onDelete?.(item)} style={[styles.txRow, { borderBottomColor: colors.border }]}>
+        <Pressable onLongPress={() => onDelete?.(item)} style={[styles.txRow, { borderBottomColor: colors.border, direction }]}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: item.kind === 'income' ? colors.accentSoft : colors.surfaceMuted }}>
+            <Text style={[typography.bodyMedium, { color: item.kind === 'income' ? colors.accent : colors.muted }]}>{item.kind === 'income' ? '↓' : '↑'}</Text>
+          </View>
           <View style={{ flex: 1 }}>
             <BodyText>{item.note || catLabel(item.category_id) || (item.kind === 'income' ? t('income') : t('expense'))}</BodyText>
             <Label>{[catLabel(item.category_id), formatDate(item.occurred_at, locale), showPendingSync && item.dirty ? t('pendingSync') : ''].filter(Boolean).join(' · ')}</Label>
@@ -139,13 +151,13 @@ export function SettingsScreen({ user, family, onCreateFamily, onJoinFamily, onS
         ) : (
           <Card><Label>{t('account')}</Label><BodyText>{user.name}</BodyText><BodyText muted>{user.email}</BodyText></Card>
         )}
-        <LanguagePicker />
-        <CurrencyPicker />
+        <Card><LanguagePicker /></Card>
+        <Card><CurrencyPicker /></Card>
         <AppLockSettings />
-        <Label>{t('appearance')}</Label>
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {themes.map((th) => <Chip key={th.key} title={th.label} selected={preference === th.key} onPress={() => setPreference(th.key)} />)}
-        </View>
+        <Card>
+          <Label>{t('appearance')}</Label>
+          <ChipRow>{themes.map((th) => <Chip key={th.key} title={th.label} selected={preference === th.key} onPress={() => setPreference(th.key)} />)}</ChipRow>
+        </Card>
         {!isLocal && (family ? (
           <Card><Label>{t('family')}</Label><BodyText>{family.name}</BodyText>{!!family.invite_code && <BodyText muted>{t('inviteCodeShort')}: {family.invite_code}</BodyText>}</Card>
         ) : (
@@ -230,28 +242,27 @@ export function QuickAddModal({ visible, categories, hasFamily, onClose, onSubmi
     setAmount(''); setNote(''); setError(null);
   };
   return (
-    <Modal visible={visible} animationType="none" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Animated.View entering={FadeIn.duration(180)} style={styles.modalBackdrop}>
-        <Animated.View entering={SlideInDown.springify().damping(24).stiffness(200)}
-          style={[styles.modalSheet, { backgroundColor: colors.background }]}>
+        <View style={[styles.modalSheet, { backgroundColor: colors.background, direction: isRTL ? 'rtl' : 'ltr' }]}>
           <Text style={[typography.heading, { textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr', color: colors.text }]}>{t('addTransaction')}</Text>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <ChipRow>
             <Chip title={t('expense')} selected={kind === 'expense'} onPress={() => setKind('expense')} />
             <Chip title={t('income')} selected={kind === 'income'} onPress={() => setKind('income')} />
             {hasFamily && <Chip title={t('familyScope')} selected={scope === 'family'} onPress={() => setScope(scope === 'family' ? 'personal' : 'family')} />}
-          </View>
+          </ChipRow>
           <Field placeholder={t('amountIn', { currency: t(def.nameKey) })} value={amount} onChangeText={setAmount} keyboardType="numeric" autoFocus />
           {(() => { const parsed = parseAmountToMinor(amount, currency);
             return parsed && secondary && secondaryDef && effectiveRate
               ? <Label>{`≈ ${formatMoney(convertMinor(parsed, currency, secondary, effectiveRate), locale, secondary, t(secondaryDef.nameKey))}`}</Label> : null; })()}
-          <ScrollView horizontal contentContainerStyle={{ gap: spacing.sm }}>
+          <ChipRow>
             {visibleCats.map((c) => <Chip key={c.id} title={categoryLabel(t, c)} selected={categoryId === c.id} onPress={() => setCategoryId(categoryId === c.id ? null : c.id)} />)}
-          </ScrollView>
+          </ChipRow>
           <Field placeholder={t('noteOptional')} value={note} onChangeText={setNote} />
           <ErrorText message={error} />
           <Button title={t('submit')} onPress={submit} />
           <Button title={t('cancel')} ghost onPress={onClose} />
-        </Animated.View>
+        </View>
       </Animated.View>
     </Modal>
   );
@@ -259,7 +270,7 @@ export function QuickAddModal({ visible, categories, hasFamily, onClose, onSubmi
 
 const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between' },
-  txRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, gap: spacing.md },
+  txRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: spacing.md },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  modalSheet: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+  modalSheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
 });

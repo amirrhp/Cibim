@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { api } from '../api/client';
 import type { User } from '../api/types';
-import { BodyText, Button, Chip, ErrorText, Field, LanguagePicker, Screen } from '../components/ui';
+import { BodyText, Button, Chip, ChipRow, ErrorText, Field, LanguagePicker, LogoMark, Screen } from '../components/ui';
 import { localizeError, useI18n } from '../i18n';
 import { spacing } from '../theme/tokens';
 
@@ -27,12 +27,13 @@ export default function AuthScreen({ onAuthed, onContinueLocal, onCancel }: {
     finally { setLoading(false); }
   };
   return (
-    <Screen title={t('appName')}>
-      <BodyText muted>{t('tagline')}</BodyText>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+    <Screen title={t('appName')} subtitle={t('tagline')}>
+      <ScrollView contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }} keyboardShouldPersistTaps="handled">
+      <LogoMark />
+      <ChipRow>
         <Chip title={t('login')} selected={mode === 'login'} onPress={() => setMode('login')} />
         <Chip title={t('register')} selected={mode === 'register'} onPress={() => setMode('register')} />
-      </View>
+      </ChipRow>
       {mode === 'register' && <Field placeholder={t('name')} value={name} onChangeText={setName} />}
       <Field placeholder={t('email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" style={{ writingDirection: 'ltr', textAlign: 'left' }} />
       <Field placeholder={t('password')} value={password} onChangeText={setPassword} secureTextEntry />
@@ -46,6 +47,7 @@ export default function AuthScreen({ onAuthed, onContinueLocal, onCancel }: {
       )}
       {!!onCancel && <Button title={t('cancel')} ghost onPress={onCancel} />}
       <LanguagePicker />
+      </ScrollView>
     </Screen>
   );
 }
